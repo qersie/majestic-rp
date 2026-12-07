@@ -5,13 +5,11 @@
 
 ## Ссылки
 
-> ⚠ Замените значения ниже после публикации (инструкция: [docs/DEPLOY.md](docs/DEPLOY.md)).
-
 | Что | Адрес |
 |-----|-------|
-| Клиент (GitHub Pages / Netlify / Vercel) | `https://<логин>.github.io/<репозиторий>/` |
-| REST API (Render) | `https://<имя-сервиса>.onrender.com/api/servers` |
-| Репозиторий | `https://github.com/<логин>/<репозиторий>` |
+| Клиент (GitHub Pages / Netlify / Vercel) | `https://qersie.github.io/majestic-rp/` |
+| REST API (Render) | `https://majestic-rp-api-vgcz.onrender.com/api/servers` |
+| Репозиторий | `https://github.com/qersie/majestic-rp` |
 
 ## Что реализовано по заданию лабораторной
 
