@@ -7,5 +7,5 @@
  *   'https://majestic-rp-api.onrender.com' — API на отдельном хостинге (клиент на GitHub Pages / Netlify / Vercel)
  */
 window.MRP_CONFIG = {
-  apiBase: '',
+  apiBase: 'https://majestic-rp-api-vgcz.onrender.com',
 };
