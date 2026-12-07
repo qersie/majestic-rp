@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Личный кабинет — Majestic RP</title>
+  <meta name="description" content="Личный кабинет игрока Majestic RP: персонажи, статистика, транспорт, имущество">
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap&subset=cyrillic">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="cabinet">
+
+  <header class="header" id="top">
+    <div class="container container--wide header__inner">
+      <a class="logo" href="index.html" aria-label="Majestic RP — на главную">
+        <img class="logo__img" src="images/logo.svg" alt="" width="36" height="36">
+        <span class="logo__text">Majestic RP</span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основное меню">
+        <div class="nav__top">
+          <a class="logo" href="index.html">
+            <img class="logo__img" src="images/logo.svg" alt="" width="32" height="32">
+            <span class="logo__text">Majestic RP</span>
+          </a>
+          <button class="icon-btn" id="menu-close" type="button" aria-label="Закрыть меню">
+            <span class="icon-btn__cross" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <ul class="nav__list">
+          <li><a class="nav__link" href="index.html">Главная</a></li>
+          <li><a class="nav__link" href="index.html#servers">Серверы</a></li>
+          <li><a class="nav__link" href="index.html#how">Как начать играть</a></li>
+          <li><a class="nav__link" href="donate.html">Донат / Магазин</a></li>
+        </ul>
+
+        <div class="nav__actions">
+          <a class="btn btn--primary nav__cabinet" href="login.html" data-auth="guest">Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-open-launcher data-auth="guest">Скачать лаунчер</button>
+
+          <p class="balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+          <button class="btn btn--primary nav__topup" type="button" data-open-topup data-auth="user" hidden>Пополнить<span class="nav__mobile-only">&nbsp;счёт</span></button>
+          <a class="user-chip" href="cabinet.html" data-auth="user" hidden>
+            <img class="user-chip__avatar" src="images/avatar.svg" alt="" width="24" height="24">
+            <span data-username>Player_01</span>
+          </a>
+          <a class="btn btn--primary nav__mobile-only nav__cabinet-m" href="cabinet.html" data-auth="user" hidden>Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-logout data-auth="user" hidden>Выйти</button>
+        </div>
+      </nav>
+
+      <p class="balance header__balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+      <button class="btn btn--primary btn--small header__play" type="button" data-start-play data-auth="guest">Начать играть</button>
+
+      <button class="icon-btn header__burger" id="burger" type="button"
+              aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">
+        <span class="burger" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container container--wide cabinet">
+    <nav class="sidebar" aria-label="Разделы личного кабинета">
+      <div class="sidebar__tabs" role="tablist" aria-orientation="vertical">
+          <button class="side-item" type="button" role="tab" id="tab-main" aria-controls="panel-main" aria-selected="true" data-tab="main">Основное</button>
+          <button class="side-item" type="button" role="tab" id="tab-inventory" aria-controls="panel-inventory" aria-selected="false" data-tab="inventory">Инвентарь</button>
+          <button class="side-item" type="button" role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="false" data-tab="stats">Статистика</button>
+          <button class="side-item" type="button" role="tab" id="tab-transport" aria-controls="panel-transport" aria-selected="false" data-tab="transport">Транспорт</button>
+          <button class="side-item" type="button" role="tab" id="tab-property" aria-controls="panel-property" aria-selected="false" data-tab="property">Имущество</button>
+          <button class="side-item" type="button" role="tab" id="tab-family" aria-controls="panel-family" aria-selected="false" data-tab="family">Семья</button>
+          <button class="side-item" type="button" role="tab" id="tab-skills" aria-controls="panel-skills" aria-selected="false" data-tab="skills">Навыки</button>
+          <button class="side-item" type="button" role="tab" id="tab-licenses" aria-controls="panel-licenses" aria-selected="false" data-tab="licenses">Лицензии</button>
+          <button class="side-item" type="button" role="tab" id="tab-awards" aria-controls="panel-awards" aria-selected="false" data-tab="awards">Награды</button>
+      </div>
+      <div class="sidebar__divider" role="presentation"></div>
+      <button class="side-item" type="button" data-open-settings>Настройки</button>
+      <button class="side-item" type="button" data-logout>Выйти</button>
+    </nav>
+
+    <div class="cabinet__main">
+      <header class="profile-head">
+        <h1 class="profile-head__name"><span data-bind="name">Player Name</span><span class="profile-head__id" data-bind="id">#000001</span></h1>
+        <p class="level-badge">Уровень <strong data-bind="level">61</strong></p>
+      </header>
+
+      <!-- Основное -->
+      <div role="tabpanel" id="panel-main" aria-labelledby="tab-main">
+        <section class="panel" aria-labelledby="h-basic">
+          <div class="panel__head">
+            <h2 class="panel__title" id="h-basic">Основная информация</h2>
+            <a class="btn btn--outline btn--small" href="donate.html#premium">Продлить подписку</a>
+          </div>
+          <div class="cards">
+            <article class="stat-card">
+              <h3 class="stat-card__label">Денежные средства</h3>
+              <p class="stat-card__value" data-bind="money">$18 720 193</p>
+              <p class="stat-card__note" data-bind="money-note">Наличные $10.1M · Банк $8.6M</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Возраст</h3>
+              <p class="stat-card__value" data-bind="age">24 года</p>
+              <p class="stat-card__note" data-bind="age-note">Национальность: JPN</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Статус подписки</h3>
+              <p class="stat-card__value" data-bind="sub">655 дней</p>
+              <p class="stat-card__note" data-bind="sub-note">Срок окончания: 22.10.2026</p>
+            </article>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="h-social">
+          <div class="panel__head"><h2 class="panel__title" id="h-social">Социальная информация</h2></div>
+          <div class="cards">
+            <article class="stat-card">
+              <h3 class="stat-card__label">Семейное положение</h3>
+              <p class="stat-card__value">Нет</p>
+              <p class="stat-card__note">Партнёр: нет</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Организация</h3>
+              <p class="stat-card__value">Отсутствует</p>
+              <p class="stat-card__note">Должность: нет должности</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Семья</h3>
+              <p class="stat-card__value">Family Name</p>
+              <p class="stat-card__note">Дней в семье: 62</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Место жительства</h3>
+              <p class="stat-card__value">Los Angeles</p>
+              <p class="stat-card__note">Основной дом: нет</p>
+            </article>
+          </div>
+        </section>
+      </div>
+
+      <!-- Инвентарь -->
+      <div role="tabpanel" id="panel-inventory" aria-labelledby="tab-inventory" hidden>
+        <div class="chips" id="inv-filters" role="group" aria-label="Фильтр предметов"></div>
+        <section class="panel" aria-labelledby="h-inv">
+          <div class="slots-box">
+            <div class="panel__head"><h2 class="panel__title" id="h-inv">Инвентарь</h2><p class="panel__meta">492 предмета</p></div>
+            <div class="slots" id="slots-inv"></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="h-bag">
+          <div class="slots-box">
+            <div class="panel__head"><h2 class="panel__title" id="h-bag">Рюкзак</h2><p class="panel__meta">1 307 предметов</p></div>
+            <div class="slots" id="slots-bag"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Статистика -->
+      <div role="tabpanel" id="panel-stats" aria-labelledby="tab-stats" hidden>
+        <section class="panel" aria-labelledby="h-stats">
+          <div class="panel__head"><h2 class="panel__title" id="h-stats">Основная информация</h2></div>
+          <div class="cards">
+            <article class="stat-card">
+              <h3 class="stat-card__label">Дата регистрации</h3>
+              <p class="stat-card__value">2 года</p>
+              <p class="stat-card__note">Дата: 15.09.2024</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Уровень</h3>
+              <p class="stat-card__value">61</p>
+              <p class="stat-card__note">Опыт: 111 / 248</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Время в игре</h3>
+              <p class="stat-card__value" id="playtime">5 ч 17 мин</p>
+              <div class="chips" id="playtime-chips" role="group" aria-label="Период"></div>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Убийства</h3>
+              <p class="stat-card__value">3 249</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Смерти</h3>
+              <p class="stat-card__value">3 738</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">K/D</h3>
+              <p class="stat-card__value">0,87</p>
+              <p class="stat-card__note">Соотношение убийств к смертям</p>
+            </article>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="h-fin">
+          <div class="panel__head"><h2 class="panel__title" id="h-fin">Финансы</h2></div>
+          <div class="cards cards--2">
+            <article class="stat-card">
+              <h3 class="stat-card__label">Заработано</h3>
+              <p class="stat-card__value">$2 400</p>
+            </article>
+            <article class="stat-card">
+              <h3 class="stat-card__label">Потрачено</h3>
+              <p class="stat-card__value">$11 270</p>
+            </article>
+          </div>
+        </section>
+        <section class="panel chart" aria-labelledby="h-act">
+          <h2 class="panel__title" id="h-act">Активность за 7 дней</h2>
+          <div class="chart__bars" id="chart-bars"></div>
+          <div class="chart__labels" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+        </section>
+      </div>
+
+      <!-- Транспорт -->
+      <div role="tabpanel" id="panel-transport" aria-labelledby="tab-transport" hidden>
+        <section class="panel" aria-labelledby="h-tr">
+          <div class="panel__head"><h2 class="panel__title" id="h-tr">Транспорт</h2><p class="panel__meta">4 единицы</p></div>
+          <div class="cards cards--2" id="vehicles"></div>
+        </section>
+      </div>
+
+      <!-- Имущество -->
+      <div role="tabpanel" id="panel-property" aria-labelledby="tab-property" hidden>
+        <section class="panel" aria-labelledby="h-pr">
+          <div class="panel__head"><h2 class="panel__title" id="h-pr">Имущество</h2><p class="panel__meta">3 объекта</p></div>
+          <div class="cards cards--2" id="properties"></div>
+        </section>
+      </div>
+
+      <!-- Семья -->
+      <div role="tabpanel" id="panel-family" aria-labelledby="tab-family" hidden>
+        <header class="family-head">
+          <img class="family-head__img" src="images/family.svg" alt="Эмблема семьи" width="58" height="58">
+          <div>
+            <h2 class="family-head__name">Family Name<span class="family-head__tag">[TAG]</span></h2>
+            <p class="family-head__meta">177 участников</p>
+          </div>
+        </header>
+        <div class="chips" id="family-tabs" role="tablist" aria-label="Разделы семьи"></div>
+        <div id="family-body"></div>
+      </div>
+
+      <!-- Навыки -->
+      <div role="tabpanel" id="panel-skills" aria-labelledby="tab-skills" hidden>
+        <section class="panel" aria-labelledby="h-sk">
+          <div class="panel__head"><h2 class="panel__title" id="h-sk">Навыки</h2></div>
+          <div class="cards cards--2" id="skills"></div>
+        </section>
+      </div>
+
+      <!-- Лицензии -->
+      <div role="tabpanel" id="panel-licenses" aria-labelledby="tab-licenses" hidden>
+        <section class="panel" aria-labelledby="h-li">
+          <div class="panel__head"><h2 class="panel__title" id="h-li">Лицензии</h2><p class="panel__meta" id="licenses-meta"></p></div>
+          <div class="cards cards--2" id="licenses"></div>
+        </section>
+      </div>
+
+      <!-- Награды -->
+      <div role="tabpanel" id="panel-awards" aria-labelledby="tab-awards" hidden>
+        <section class="panel" aria-labelledby="h-aw">
+          <div class="panel__head"><h2 class="panel__title" id="h-aw">Награды</h2><p class="panel__meta" id="awards-meta"></p></div>
+          <div class="cards cards--2" id="awards"></div>
+        </section>
+      </div>
+    </div>
+
+    <aside class="aside" id="aside" aria-label="Выбор персонажа">
+      <div class="aside__server">
+        <span class="aside__label" id="server-label">Сервер</span>
+        <div class="server-picker server-picker--list" id="server-picker" role="group" aria-labelledby="server-label"></div>
+      </div>
+      <div class="chars" id="chars"></div>
+      <button class="link aside__toggle" type="button" id="aside-toggle" aria-expanded="false">Сменить персонажа</button>
+      <button class="btn btn--primary btn--block" type="button" id="play-btn">Играть</button>
+    </aside>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/cabinet.js"></script>
+</body>
+</html>

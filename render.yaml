@@ -1,0 +1,20 @@
+# Blueprint для Render: backend (REST API + SQLite). Клиент (папка client/) публикуется отдельно.
+services:
+  - type: web
+    name: majestic-rp-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Адрес клиента без слеша на конце, например https://login.github.io (задаётся в панели Render)
+      - key: CORS_ORIGINS
+        sync: false
+      # Секретный ключ для POST/PATCH/DELETE /api/servers: Render сгенерирует его сам, значение видно в панели
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: SIMULATE_ONLINE
+        value: "true"

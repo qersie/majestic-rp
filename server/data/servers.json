@@ -1,0 +1,15 @@
+{
+  "registeredPlayers": 2000000,
+  "servers": [
+    { "name": "Boston",  "online": 1248, "max": 1500 },
+    { "name": "Detroit", "online": 1390, "max": 1500 },
+    { "name": "Chicago", "online": 902,  "max": 1500 },
+    { "name": "Phoenix", "online": 421,  "max": 1500 },
+    { "name": "Seattle", "online": 1175, "max": 1500 },
+    { "name": "Miami",   "online": 1500, "max": 1500 },
+    { "name": "Denver",  "online": 640,  "max": 1500 },
+    { "name": "Atlanta", "online": 1320, "max": 2000 },
+    { "name": "Dallas",  "online": 785,  "max": 1500 },
+    { "name": "Houston", "online": 210,  "max": 1000 }
+  ]
+}

@@ -1,0 +1,3 @@
+# Netlify: публикуется только папка client (backend здесь не нужен)
+[build]
+  publish = "client"

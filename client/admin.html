@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Управление серверами — Majestic RP</title>
+  <meta name="description" content="Добавление и удаление игровых серверов Majestic RP через REST API">
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap&subset=cyrillic">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="admin">
+
+  <header class="header" id="top">
+    <div class="container container--wide header__inner">
+      <a class="logo" href="index.html" aria-label="Majestic RP — на главную">
+        <img class="logo__img" src="images/logo.svg" alt="" width="36" height="36">
+        <span class="logo__text">Majestic RP</span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основное меню">
+        <div class="nav__top">
+          <a class="logo" href="index.html">
+            <img class="logo__img" src="images/logo.svg" alt="" width="32" height="32">
+            <span class="logo__text">Majestic RP</span>
+          </a>
+          <button class="icon-btn" id="menu-close" type="button" aria-label="Закрыть меню">
+            <span class="icon-btn__cross" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <ul class="nav__list">
+          <li><a class="nav__link" href="index.html">Главная</a></li>
+          <li><a class="nav__link" href="index.html#servers">Серверы</a></li>
+          <li><a class="nav__link" href="index.html#how">Как начать играть</a></li>
+          <li><a class="nav__link" href="donate.html">Донат / Магазин</a></li>
+        </ul>
+
+        <div class="nav__actions">
+          <a class="btn btn--primary nav__cabinet" href="login.html" data-auth="guest">Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-open-launcher data-auth="guest">Скачать лаунчер</button>
+
+          <p class="balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+          <button class="btn btn--primary nav__topup" type="button" data-open-topup data-auth="user" hidden>Пополнить<span class="nav__mobile-only">&nbsp;счёт</span></button>
+          <a class="user-chip" href="cabinet.html" data-auth="user" hidden>
+            <img class="user-chip__avatar" src="images/avatar.svg" alt="" width="24" height="24">
+            <span data-username>Player_01</span>
+          </a>
+          <a class="btn btn--primary nav__mobile-only nav__cabinet-m" href="cabinet.html" data-auth="user" hidden>Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-logout data-auth="user" hidden>Выйти</button>
+        </div>
+      </nav>
+
+      <p class="balance header__balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+      <button class="btn btn--primary btn--small header__play" type="button" data-start-play data-auth="guest">Начать играть</button>
+
+      <button class="icon-btn header__burger" id="burger" type="button"
+              aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">
+        <span class="burger" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container">
+      <header>
+        <h1 class="page__title">Управление серверами</h1>
+        <p class="page__lead">Форма отправляет данные в REST API, сервер сохраняет их в базе, а список ниже обновляется без перезагрузки страницы.</p>
+      </header>
+
+      <section class="admin" aria-labelledby="add-title">
+        <h2 class="block-title" id="add-title">Добавить сервер</h2>
+
+        <form class="form admin__form" id="server-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="srv-name">Название</label>
+            <input class="field__input" id="srv-name" name="name" type="text" maxlength="32" autocomplete="off" placeholder="Например, Las Vegas" aria-describedby="srv-name-error">
+            <p class="field__error" id="srv-name-error" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="srv-online">Сейчас онлайн</label>
+            <input class="field__input" id="srv-online" name="online" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="srv-online-error">
+            <p class="field__error" id="srv-online-error" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="srv-max">Максимум игроков</label>
+            <input class="field__input" id="srv-max" name="max" type="text" inputmode="numeric" autocomplete="off" placeholder="1500" aria-describedby="srv-max-error">
+            <p class="field__error" id="srv-max-error" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="srv-key">Ключ администратора</label>
+            <input class="field__input" id="srv-key" name="key" type="password" autocomplete="off" placeholder="Значение ADMIN_API_KEY" aria-describedby="srv-key-hint srv-key-error">
+            <p class="field__hint" id="srv-key-hint">Ключ задаётся на сервере в файле .env. Без него добавлять и удалять серверы нельзя.</p>
+            <p class="field__error" id="srv-key-error" role="alert"></p>
+          </div>
+
+          <div class="admin__submit">
+            <button class="btn btn--primary" type="submit">Добавить сервер</button>
+          </div>
+        </form>
+      </section>
+
+      <section aria-labelledby="list-title">
+        <h2 class="block-title" id="list-title">Серверы в базе <span class="admin__count" id="admin-count"></span></h2>
+        <ul class="servers" id="admin-servers" aria-live="polite">
+          <li class="servers__state">
+            <div class="loader" role="status">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="loader__text">Загружаем серверы…</span>
+              <span class="loader__hint">Сервер запускается, это может занять до минуты.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

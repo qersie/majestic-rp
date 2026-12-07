@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Документы и поддержка — Majestic RP</title>
+  <meta name="description" content="Правила проекта, пользовательское соглашение, политика конфиденциальности и поддержка Majestic RP">
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap&subset=cyrillic">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="legal">
+
+  <header class="header" id="top">
+    <div class="container header__inner">
+      <a class="logo" href="index.html" aria-label="Majestic RP — на главную">
+        <img class="logo__img" src="images/logo.svg" alt="" width="36" height="36">
+        <span class="logo__text">Majestic RP</span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основное меню">
+        <div class="nav__top">
+          <a class="logo" href="index.html">
+            <img class="logo__img" src="images/logo.svg" alt="" width="32" height="32">
+            <span class="logo__text">Majestic RP</span>
+          </a>
+          <button class="icon-btn" id="menu-close" type="button" aria-label="Закрыть меню">
+            <span class="icon-btn__cross" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <ul class="nav__list">
+          <li><a class="nav__link" href="index.html">Главная</a></li>
+          <li><a class="nav__link" href="index.html#servers">Серверы</a></li>
+          <li><a class="nav__link" href="index.html#how">Как начать играть</a></li>
+          <li><a class="nav__link" href="donate.html">Донат / Магазин</a></li>
+        </ul>
+
+        <div class="nav__actions">
+          <a class="btn btn--primary nav__cabinet" href="login.html" data-auth="guest">Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-open-launcher data-auth="guest">Скачать лаунчер</button>
+
+          <p class="balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+          <button class="btn btn--primary nav__topup" type="button" data-open-topup data-auth="user" hidden>Пополнить<span class="nav__mobile-only">&nbsp;счёт</span></button>
+          <a class="user-chip" href="cabinet.html" data-auth="user" hidden>
+            <img class="user-chip__avatar" src="images/avatar.svg" alt="" width="24" height="24">
+            <span data-username>Player_01</span>
+          </a>
+          <a class="btn btn--primary nav__mobile-only nav__cabinet-m" href="cabinet.html" data-auth="user" hidden>Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-logout data-auth="user" hidden>Выйти</button>
+        </div>
+      </nav>
+
+      <p class="balance header__balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+      <button class="btn btn--primary btn--small header__play" type="button" data-start-play data-auth="guest">Начать играть</button>
+
+      <button class="icon-btn header__burger" id="burger" type="button"
+              aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">
+        <span class="burger" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container doc">
+      <header>
+        <h1 class="page__title">Документы и поддержка</h1>
+        <p class="page__lead">Правила проекта, условия использования и связь со службой поддержки.</p>
+      </header>
+
+      <nav class="chips" aria-label="Разделы" id="legal-nav">
+        <a class="chip" href="#rules">Правила проекта</a>
+        <a class="chip" href="#terms">Соглашение</a>
+        <a class="chip" href="#privacy">Конфиденциальность</a>
+        <a class="chip" href="#support">Поддержка</a>
+      </nav>
+
+      <section class="doc__section" id="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title">Правила проекта</h2>
+        <ol>
+          <li>Уважайте других игроков: оскорбления, дискриминация и травля запрещены.</li>
+          <li>Играйте в рамках роли (RolePlay): не используйте информацию из внешних источников в игре.</li>
+          <li>Запрещены читы, сторонние программы и использование ошибок игры в свою пользу.</li>
+          <li>Запрещены убийства без игровой причины и нарушение правил безопасной зоны.</li>
+          <li>Нарушение правил влечёт предупреждение, мут, блокировку персонажа или аккаунта.</li>
+        </ol>
+      </section>
+
+      <section class="doc__section" id="terms" aria-labelledby="terms-title">
+        <h2 id="terms-title">Пользовательское соглашение</h2>
+        <p>Используя сайт и игровой сервис, вы подтверждаете, что достигли возраста 14 лет и принимаете условия настоящего соглашения.</p>
+        <p>Внутриигровая валюта МС не является платёжным средством и не подлежит возврату после зачисления на игровой счёт, кроме случаев, предусмотренных законом.</p>
+        <p>Администрация вправе изменять условия, уведомляя об этом на сайте.</p>
+      </section>
+
+      <section class="doc__section" id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Политика конфиденциальности</h2>
+        <p>Мы храним только данные, необходимые для работы аккаунта: email, дата рождения и игровая статистика. Данные не передаются третьим лицам без вашего согласия.</p>
+        <p>Использование файлов cookie можно настроить в разделе «Настройки» личного кабинета.</p>
+      </section>
+
+      <section class="doc__section" id="support" aria-labelledby="support-title">
+        <h2 id="support-title">Поддержка</h2>
+        <p>Опишите проблему, и мы ответим на указанный email в течение рабочего дня.</p>
+        <form class="auth__form" id="support-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="s-email">Email</label>
+            <input class="field__input" id="s-email" name="s-email" type="email" placeholder="Введите email" autocomplete="email" aria-describedby="s-email-error">
+            <p class="field__error" id="s-email-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="s-topic">Тема обращения</label>
+            <select class="field__input" id="s-topic" name="s-topic">
+              <option>Вопрос по оплате</option>
+              <option>Проблема с аккаунтом</option>
+              <option>Жалоба на игрока</option>
+              <option>Другое</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="s-message">Сообщение</label>
+            <textarea class="field__input field__input--area" id="s-message" name="s-message" rows="5" placeholder="Опишите проблему не менее чем в 10 символах" aria-describedby="s-message-error"></textarea>
+            <p class="field__error" id="s-message-error" role="alert"></p>
+          </div>
+          <button class="btn btn--primary" type="submit">Отправить обращение</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/legal.js"></script>
+</body>
+</html>

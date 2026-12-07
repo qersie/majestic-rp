@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — Majestic RP</title>
+  <meta name="description" content="Вход в личный кабинет Majestic RP">
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap&subset=cyrillic">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-page="login">
+
+  <header class="header" id="top">
+    <div class="container header__inner">
+      <a class="logo" href="index.html" aria-label="Majestic RP — на главную">
+        <img class="logo__img" src="images/logo.svg" alt="" width="36" height="36">
+        <span class="logo__text">Majestic RP</span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основное меню">
+        <div class="nav__top">
+          <a class="logo" href="index.html">
+            <img class="logo__img" src="images/logo.svg" alt="" width="32" height="32">
+            <span class="logo__text">Majestic RP</span>
+          </a>
+          <button class="icon-btn" id="menu-close" type="button" aria-label="Закрыть меню">
+            <span class="icon-btn__cross" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <ul class="nav__list">
+          <li><a class="nav__link" href="index.html">Главная</a></li>
+          <li><a class="nav__link" href="index.html#servers">Серверы</a></li>
+          <li><a class="nav__link" href="index.html#how">Как начать играть</a></li>
+          <li><a class="nav__link" href="donate.html">Донат / Магазин</a></li>
+        </ul>
+
+        <div class="nav__actions">
+          <a class="btn btn--primary nav__cabinet" href="login.html" data-auth="guest">Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-open-launcher data-auth="guest">Скачать лаунчер</button>
+
+          <p class="balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+          <button class="btn btn--primary nav__topup" type="button" data-open-topup data-auth="user" hidden>Пополнить<span class="nav__mobile-only">&nbsp;счёт</span></button>
+          <a class="user-chip" href="cabinet.html" data-auth="user" hidden>
+            <img class="user-chip__avatar" src="images/avatar.svg" alt="" width="24" height="24">
+            <span data-username>Player_01</span>
+          </a>
+          <a class="btn btn--primary nav__mobile-only nav__cabinet-m" href="cabinet.html" data-auth="user" hidden>Личный кабинет</a>
+          <button class="btn btn--outline nav__mobile-only" type="button" data-logout data-auth="user" hidden>Выйти</button>
+        </div>
+      </nav>
+
+      <p class="balance header__balance" data-auth="user" hidden><span data-balance>215</span> <span class="balance__unit">МС</span></p>
+      <button class="btn btn--primary btn--small header__play" type="button" data-start-play data-auth="guest">Начать играть</button>
+
+      <button class="icon-btn header__burger" id="burger" type="button"
+              aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">
+        <span class="burger" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="auth">
+    <section class="auth__card" aria-labelledby="auth-title">
+      <a class="logo" href="index.html">
+          <img class="logo__img" src="images/logo.svg" alt="" width="36" height="36">
+          <span class="logo__text">Majestic RP</span>
+        </a>
+      <h1 class="auth__title" id="auth-title">Вход в личный кабинет</h1>
+      <p class="auth__lead">Войдите в аккаунт, чтобы управлять персонажами, донатом и игровой статистикой.</p>
+
+      <form class="auth__form" id="login-form" novalidate>
+        <p class="auth__alert" id="login-alert" role="alert" hidden></p>
+          <div class="field">
+          <label class="field__label" for="email">Email</label>
+          <input class="field__input" id="email" name="email" type="email" autocomplete="email" placeholder="Введите email" aria-describedby="email-error">
+          <p class="field__error" id="email-error" role="alert"></p>
+        </div>
+
+          <div class="field">
+          <label class="field__label" for="password">Пароль</label>
+          <div class="field__wrap">
+            <input class="field__input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Введите пароль" aria-describedby="password-error">
+            <button class="field__toggle" type="button" data-toggle-password="password" aria-label="Показать пароль">Показать</button>
+          </div>
+          <p class="field__error" id="password-error" role="alert"></p>
+        </div>
+
+        <div class="auth__row">
+          <label class="check">
+            <input class="check__input" id="remember" name="remember" type="checkbox">
+            <span class="check__box" aria-hidden="true"></span>
+            <span>Запомнить устройство</span>
+          </label>
+          <a class="link" href="recovery.html">Забыли пароль?</a>
+        </div>
+        <button class="btn btn--primary btn--block" type="submit" id="login-submit">Войти</button>
+        <a class="btn btn--outline btn--block" href="register.html" data-keep-next>Регистрация</a>
+      </form>
+
+      <p class="auth__note">Входя в аккаунт, вы принимаете условия <a href="legal.html#terms">пользовательского соглашения</a>.</p>
+      <p class="auth__note">Демо-доступ: demo@mail.com / Demo1234</p>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

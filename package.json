@@ -1,0 +1,13 @@
+{
+  "name": "majestic-rp",
+  "version": "2.0.0",
+  "description": "Majestic RP: клиент (client/) и REST API на Node.js + SQLite (server/) без внешних зависимостей",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test server/tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
