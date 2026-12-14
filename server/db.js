@@ -36,12 +36,14 @@ const SCHEMA = `
 function openDatabase(file, seedFile) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA foreign_keys = ON');
+  db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000');
   db.exec(SCHEMA);
 
   // Начальные данные: только если таблица пустая
   const { total } = db.prepare('SELECT COUNT(*) AS total FROM servers').get();
-  if (total === 0 && seedFile && fs.existsSync(seedFile)) {
+  db.exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  const seeded = db.prepare("SELECT value FROM app_meta WHERE key='seeded'").get();
+  if (!seeded && total === 0 && seedFile && fs.existsSync(seedFile)) {
     const seed = JSON.parse(fs.readFileSync(seedFile, 'utf8'));
     const insert = db.prepare('INSERT INTO servers (name, online, "max") VALUES (?, ?, ?)');
     db.exec('BEGIN');
@@ -53,6 +55,7 @@ function openDatabase(file, seedFile) {
       throw err;
     }
   }
+  db.prepare("INSERT OR IGNORE INTO app_meta VALUES ('seeded','1')").run();
   return db;
 }
 

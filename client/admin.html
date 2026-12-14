@@ -106,6 +106,12 @@
         </form>
       </section>
 
+      <section aria-labelledby="db-title" style="margin: 24px 0">
+        <h2 class="block-title" id="db-title">База данных SQLite</h2>
+        <p class="page__lead">Просмотр записей непосредственно из базы backend. Требуется ключ администратора. Хеши паролей и токены не выводятся.</p>
+        <button class="btn btn--outline" type="button" id="db-show">Показать таблицы SQLite</button>
+        <div id="db-tables" hidden style="margin-top:16px"></div>
+      </section>
       <section aria-labelledby="list-title">
         <h2 class="block-title" id="list-title">Серверы в базе <span class="admin__count" id="admin-count"></span></h2>
         <ul class="servers" id="admin-servers" aria-live="polite">

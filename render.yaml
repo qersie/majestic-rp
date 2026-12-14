@@ -3,6 +3,8 @@ services:
   - type: web
     name: majestic-rp-api
     runtime: node
+    # Бесплатный тариф сохраняет SQLite только до остановки/деплоя.
+    # Для постоянного хранения добавьте диск вручную и DB_PATH=/var/data/majestic.db.
     plan: free
     buildCommand: npm install
     startCommand: node server/server.js

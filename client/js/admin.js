@@ -139,6 +139,26 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Только защищённый просмотр. Запрос идёт на тот же backend, что и остальные формы.
+  $('db-show').addEventListener('click', async () => {
+    const key=fields.key.value.trim(), target=$('db-tables');
+    if(!key){MRP.setError(fields.key,'Введите ключ администратора');fields.key.focus();return;}
+    target.hidden=true;target.replaceChildren();
+    try {
+      const {tables}=await MRP.withLoading($('db-show'),()=>MRP.api('/api/admin/database',{headers:{'X-API-Key':key}}));
+      rememberKey(key); target.hidden=false;
+      for(const t of tables){
+        const details=document.createElement('details');details.style.margin='12px 0';
+        const summary=document.createElement('summary');summary.textContent=`${t.name} — ${t.count} записей`;details.append(summary);
+        const schema=document.createElement('p');schema.textContent=t.columns.map(c=>`${c.name} ${c.type}`).join(' · ');schema.style.overflowWrap='anywhere';details.append(schema);
+        if(t.rows.length){const scroll=document.createElement('div');scroll.style.overflowX='auto';const table=document.createElement('table');table.style.cssText='border-collapse:collapse;width:100%;font-size:14px';const cols=Object.keys(t.rows[0]);
+          const add=(values,head)=>{const tr=document.createElement('tr');for(const v of values){const cell=document.createElement(head?'th':'td');cell.textContent=v===null?'NULL':String(v);cell.style.cssText='border:1px solid #777;padding:8px;text-align:left;white-space:nowrap';tr.append(cell);}table.append(tr);};add(cols,true);for(const row of t.rows)add(cols.map(c=>row[c]),false);scroll.append(table);details.append(scroll);}
+        else {const p=document.createElement('p');p.textContent='Нет записей';details.append(p);}
+        if(t.name==='users'||t.name==='servers')details.open=true;target.append(details);
+      }
+    }catch(error){handleError(error);}
+  });
+
   /* ===== Список (GET) ===== */
   const render = (servers) => {
     count.textContent = `(${servers.length})`;

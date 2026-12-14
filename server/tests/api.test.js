@@ -169,3 +169,27 @@ test('Статика: страницы отдаются, секреты и БД 
     assert.equal((await call('GET', p, { key: '' })).status, 404, p);
   }
 });
+
+test('Аккаунты SQLite: регистрация, вход, профиль, заказ, сессия, доступ', async () => {
+  const payload = {email:'sqlite-test@example.com',password:'Example1234',birth:'12.05.2002',terms:true,personal:true};
+  const registered = await call('POST','/api/register',{body:payload});
+  assert.equal(registered.status,201);
+  const {user,token}=await registered.json();
+  const headers={Authorization:`Bearer ${token}`};
+  assert.equal(user.email,payload.email);assert.ok(!('password_hash' in user));
+  assert.equal((await call('POST','/api/register',{body:payload})).status,409);
+  assert.equal((await call('GET','/api/me')).status,401);
+  assert.equal((await call('POST','/api/login',{body:{email:payload.email,password:'Wrong123'}})).status,401);
+  const login=await call('POST','/api/login',{body:{email:payload.email,password:payload.password}});
+  assert.equal(login.status,200);
+  assert.equal((await call('PATCH','/api/me',{headers,body:{phone:'+7 700 000 00 00'}})).status,200);
+  assert.equal((await call('PATCH','/api/me',{headers,body:{balances:{Boston:10000}}})).status,400);
+  const orderBody={kind:'topup',rub:500,server:'Boston',mode:'self',package:true,method:'СБП',requestId:'test-topup-1234567890'};
+  const topup=await call('POST','/api/orders',{headers,body:orderBody});assert.equal(topup.status,201);assert.equal((await topup.json()).user.balances.Boston,1100);
+  const duplicate=await call('POST','/api/orders',{headers,body:orderBody});assert.equal((await duplicate.json()).user.balances.Boston,1100);
+  const premium=await call('POST','/api/orders',{headers,body:{kind:'premium',days:30,method:'СБП',requestId:'test-premium-1234567890'}});assert.equal(premium.status,201);assert.equal((await premium.json()).user.subDays,30);
+  const claim=await call('POST','/api/game-actions',{headers,body:{action:'claim',award:'veteran'}});assert.equal(claim.status,200);assert.ok((await claim.json()).user.game.claimed.includes('veteran'));
+  const dbView=await call('GET','/api/admin/database');assert.equal(dbView.status,200);assert.equal((await call('GET','/api/admin/database',{key:''})).status,401);assert.ok((await dbView.json()).tables.find(t=>t.name==='users').rows.some(r=>r.email===payload.email));
+  const db=new DatabaseSync(dbFile,{readOnly:true});const row=db.prepare('SELECT * FROM users WHERE id=?').get(user.id);assert.notEqual(row.password_hash,payload.password);assert.equal(row.phone,'+7 700 000 00 00');assert.equal(db.prepare('SELECT COUNT(*) n FROM orders WHERE user_id=?').get(user.id).n,2);assert.equal(db.prepare('SELECT amount FROM balances WHERE user_id=?').get(user.id).amount,1100);db.close();
+  assert.equal((await call('POST','/api/logout',{headers})).status,200);assert.equal((await call('GET','/api/me',{headers})).status,401);
+});

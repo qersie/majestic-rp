@@ -2,13 +2,7 @@
 
 const MRP = (() => {
   const KEYS = {
-    users: 'mrp_users',
-    session: 'mrp_session',
-    orders: 'mrp_orders',
     flash: 'mrp_flash',
-    cookies: 'mrp_cookies',
-    attempts: 'mrp_attempts',
-    pending: 'mrp_pending',
   };
 
   const SERVERS = ['Boston', 'Detroit', 'Chicago', 'Phoenix'];
@@ -71,62 +65,47 @@ const MRP = (() => {
   const currentPage = () => location.pathname.split('/').pop() || 'index.html';
 
   /* ===================== Пользователи и сессия ===================== */
-  // Демонстрационное хранилище. В реальном проекте пользователи и пароли
-  // (в виде хеша) хранятся на сервере, а не в браузере.
-  const getUsers = () => {
-    const stored = read(localStorage, KEYS.users, null);
-    if (Array.isArray(stored) && stored.length) return stored;
-    const demo = {
-      email: 'demo@mail.com',
-      password: 'Demo1234',
-      name: 'Player_01',
-      birth: '12.05.2002',
-      phone: '',
-      regDate: '23.04.2026',
-      twofa: true,
-      server: 'Boston',
-      balances: { Boston: 215, Detroit: 40, Chicago: 0, Phoenix: 0 },
-      subDays: 655,
-    };
-    write(localStorage, KEYS.users, [demo]);
-    return [demo];
+  // Браузер хранит только случайный токен сессии, данные аккаунта загружаются из SQLite.
+  const TOKEN_KEY = 'mrp_session_token_v2';
+  let userCache = null;
+  let authError = null;
+  const token = () => read(sessionStorage, TOKEN_KEY, null) || read(localStorage, TOKEN_KEY, null);
+  const currentUser = () => userCache;
+  const applyUser = (user) => {
+    if (userCache && userCache.id === user.id) Object.assign(userCache, user);
+    else userCache = user;
+    refreshHeader();
+    return userCache;
   };
-
-  const findUser = (email) => getUsers().find((u) => u.email === String(email).trim().toLowerCase());
-
-  const saveUser = (user) => {
-    const users = getUsers().map((u) => (u.email === user.email ? user : u));
-    write(localStorage, KEYS.users, users);
+  const clearSession = () => {
+    remove(sessionStorage, TOKEN_KEY);
+    remove(localStorage, TOKEN_KEY);
+    userCache = null;
   };
-
-  const sessionEmail = () => read(sessionStorage, KEYS.session, null) || read(localStorage, KEYS.session, null);
-  const currentUser = () => {
-    const email = sessionEmail();
-    return email ? findUser(email) || null : null;
+  const startSession = (result, remember) => {
+    clearSession();
+    write(remember ? localStorage : sessionStorage, TOKEN_KEY, result.token);
+    applyUser(result.user);
   };
-
-  const startSession = (email, remember) => {
-    remove(sessionStorage, KEYS.session);
-    remove(localStorage, KEYS.session);
-    write(remember ? localStorage : sessionStorage, KEYS.session, email);
+  const loadUser = async () => {
+    if (!token()) return null;
+    try { return applyUser((await api('/api/me')).user); }
+    catch (error) {
+      if (error.status === 401) clearSession();
+      else { authError = error; toast(error.message, 'error'); }
+      return null;
+    }
   };
-
+  const updateUser = async (patch) => applyUser((await api('/api/me', {method:'PATCH',body:patch})).user);
+  const gameAction = async (data) => applyUser((await api('/api/game-actions',{method:'POST',body:data})).user);
   const flash = (message) => write(sessionStorage, KEYS.flash, message);
-
-  const logout = () => {
-    remove(sessionStorage, KEYS.session);
-    remove(localStorage, KEYS.session);
-    flash('Вы вышли из аккаунта');
-    location.href = 'index.html';
+  const logout = async () => {
+    try { await api('/api/logout',{method:'POST'}); }
+    catch (error) { if (error.status !== 401) { toast(error.message,'error'); return; } }
+    clearSession(); flash('Вы вышли из аккаунта'); location.href = 'index.html';
   };
-
-  const balanceOf = (user, server = user.server) => (user.balances && user.balances[server]) || 0;
-
-  const creditBalance = (user, server, amount) => {
-    user.balances = user.balances || {};
-    user.balances[server] = balanceOf(user, server) + amount;
-    saveUser(user);
-  };
+  const balanceOf = (user, server = user.server) => Object.hasOwn(user.balances || {}, server) ? user.balances[server] : 0;
+  const requestId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
 
   /* ===================== Валидаторы ===================== */
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -287,9 +266,13 @@ const MRP = (() => {
       node.textContent = action.label;
       if (action.href) node.href = action.href;
       else node.type = 'button';
-      node.addEventListener('click', () => {
-        const result = action.onClick ? action.onClick(api) : undefined;
-        if (result !== false && action.close !== false && !action.href) api.close();
+      node.addEventListener('click', async () => {
+        if (node.disabled) return;
+        try {
+          if (!action.href) node.disabled = true;
+          const result = action.onClick ? await action.onClick(api) : undefined;
+          if (result !== false && action.close !== false && !action.href) api.close();
+        } catch(error) { toast(error.message,'error'); } finally { if (!action.href) node.disabled = false; }
       });
       actionsBox.append(node);
     });
@@ -443,14 +426,6 @@ const MRP = (() => {
     });
   };
 
-  const nextOrder = (record) => {
-    const orders = read(localStorage, KEYS.orders, []);
-    const id = orders.length + 1;
-    orders.push({ id, ...record, date: formatDate(new Date()) });
-    write(localStorage, KEYS.orders, orders);
-    return `№ ${pad(id, 6)}`;
-  };
-
   const optionList = (items, selected) =>
     items.map((item) => `<option${item === selected ? ' selected' : ''}>${esc(item)}</option>`).join('');
 
@@ -482,14 +457,15 @@ const MRP = (() => {
       return null;
     }
 
-    const state = { mode: opts.mode || 'self', bonus: opts.bonus || 0 };
+    const state = { mode: opts.mode || 'self', bonus: opts.bonus || 0, package: Boolean(opts.amount) };
+    const orderRequest = requestId();
     const server = resolveServer(opts.server || user.server);
     const serverOptions = SERVERS.map(
       (name) => `<option value="${name}"${name === server ? ' selected' : ''}>${name} · ${fmt(balanceOf(user, name))} МС</option>`,
     ).join('');
 
     const dialog = openDialog({
-      title: 'Пополнить счёт',
+      title: 'Пополнить счёт (демо)',
       wide: true,
       body: `
         <div class="seg" role="tablist" aria-label="Кому пополнить счёт">
@@ -519,7 +495,7 @@ const MRP = (() => {
           <p class="rate">Курс валюты: <strong>1 ₽ = ${RATE} МС</strong></p>
           ${checkMarkup('t-offer', 'Продолжая, я соглашаюсь с условиями <a class="link" href="legal.html#terms" target="_blank" rel="noopener">оферты</a>')}
           ${checkMarkup('t-personal', 'Даю согласие на обработку персональных данных')}
-          <button class="btn btn--primary btn--block" type="submit">Перейти к оплате</button>
+          <button class="btn btn--primary btn--block" type="submit">Демо-оплата (без списания)</button>
         </form>`,
     });
 
@@ -547,7 +523,7 @@ const MRP = (() => {
 
     root.querySelectorAll('[data-mode]').forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
     amountInput.addEventListener('input', () => {
-      state.bonus = 0; // бонус действует только для готовых пакетов
+      state.bonus = 0; state.package = false; // бонус действует только для готовых пакетов
       updateHint();
       if (amountInput.classList.contains('is-invalid')) setError(amountInput, validate.amount(amountInput.value));
     });
@@ -555,7 +531,7 @@ const MRP = (() => {
     updateHint();
 
     const form = $('#topup-form');
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const recipient = $('#t-recipient');
       const checks = [$('#t-offer'), $('#t-personal')];
@@ -571,35 +547,16 @@ const MRP = (() => {
       }
 
       const rub = Number(amountInput.value.replace(/\s/g, ''));
-      const credited = rub * RATE + state.bonus;
       const serverName = $('#t-server').value;
       const method = $('#t-method').value;
       const button = form.querySelector('[type="submit"]');
-      button.setAttribute('aria-busy', 'true');
-      button.textContent = 'Обработка платежа…';
-
-      setTimeout(() => {
-        if (state.mode === 'self') {
-          creditBalance(user, serverName, credited);
-          refreshHeader();
-        }
-        const order = nextOrder({ rub, credited, method, server: serverName, mode: state.mode });
+      try {
+        const {order, user: updated} = await withLoading(button, () => api('/api/orders', {method:'POST',body:{kind:'topup', rub, server:serverName, method, mode:state.mode, recipient:recipient.value.trim(), package:state.package, requestId:orderRequest}}));
+        applyUser(updated);
         dialog.close();
-        showSuccess({
-          title: 'Оплата прошла успешно',
-          text:
-            state.mode === 'self'
-              ? `На сервер ${serverName} зачислено ${fmt(credited)} МС. Чек отправлен на вашу почту.`
-              : `Получателю ${recipient.value.trim()} на сервер ${serverName} зачислено ${fmt(credited)} МС.`,
-          rows: [
-            ['Сумма', `${fmt(rub)} ₽`],
-            ['Зачислено', `${fmt(credited)} МС`],
-            ['Способ', method],
-            ['Заказ', order],
-          ],
-        });
+        showSuccess({title:'Демо-заказ сохранён',text:`Зачислено ${fmt(order.credited)} МС на сервер ${order.server_name}. Реальные деньги не списывались.`,rows:[['Сумма',`${fmt(order.rub)} ₽ (демо)`],['Зачислено',`${fmt(order.credited)} МС`],['Способ',order.method],['Заказ',`№ ${pad(order.id,6)}`]]});
         document.dispatchEvent(new CustomEvent('mrp:balance'));
-      }, 1100);
+      } catch (error) { toast(error.message,'error'); }
     });
     return dialog;
   };
@@ -609,8 +566,9 @@ const MRP = (() => {
     const user = requireUser('Войдите в аккаунт, чтобы оформить подписку.');
     if (!user) return null;
 
+    const orderRequest = requestId();
     const dialog = openDialog({
-      title: 'Premium-подписка',
+      title: 'Premium-подписка (демо)',
       body: `
         <dl class="summary">
           <div class="summary__row"><dt>Срок</dt><dd>${days} дней</dd></div>
@@ -622,37 +580,25 @@ const MRP = (() => {
             <select class="field__input" id="p-method">${optionList(METHODS, method || METHODS[0])}</select>
           </div>
           ${checkMarkup('p-offer', 'Продолжая, я соглашаюсь с условиями <a class="link" href="legal.html#terms" target="_blank" rel="noopener">оферты</a>')}
-          <button class="btn btn--primary btn--block" type="submit">Оплатить ${fmt(price)} ₽</button>
+          <button class="btn btn--primary btn--block" type="submit">Демо-оплата ${fmt(price)} ₽</button>
         </form>`,
     });
 
     const form = dialog.el.querySelector('#premium-form');
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const offer = dialog.el.querySelector('#p-offer');
       if (!setError(offer, offer.checked ? '' : 'Необходимо согласие')) return;
 
       const chosen = dialog.el.querySelector('#p-method').value;
       const button = form.querySelector('[type="submit"]');
-      button.setAttribute('aria-busy', 'true');
-      button.textContent = 'Обработка платежа…';
-
-      setTimeout(() => {
-        user.subDays = (user.subDays || 0) + days;
-        saveUser(user);
-        const order = nextOrder({ rub: price, premiumDays: days, method: chosen });
+      try {
+        const {order,user:updated} = await withLoading(button, () => api('/api/orders',{method:'POST',body:{kind:'premium',days,method:chosen,requestId:orderRequest}}));
+        applyUser(updated);
         dialog.close();
-        showSuccess({
-          title: 'Подписка оформлена',
-          text: `Premium активна ещё ${fmt(user.subDays)} дн. Приятной игры!`,
-          rows: [
-            ['Сумма', `${fmt(price)} ₽`],
-            ['Срок', `${days} дней`],
-            ['Способ', chosen],
-            ['Заказ', order],
-          ],
-        });
-      }, 1100);
+        showSuccess({title:'Демо-подписка сохранена',text:`Premium активна ещё ${fmt(updated.subDays)} дн. Реальные деньги не списывались.`,rows:[['Сумма',`${fmt(order.rub)} ₽ (демо)`],['Срок',`${order.premium_days} дней`],['Способ',order.method],['Заказ',`№ ${pad(order.id,6)}`]]});
+        document.dispatchEvent(new CustomEvent('mrp:balance'));
+      } catch(error) { toast(error.message,'error'); }
     });
     return dialog;
   };
@@ -680,7 +626,7 @@ const MRP = (() => {
         method,
         cache: 'no-store',
         signal: controller.signal,
-        headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+        headers: { ...(token() ? {Authorization: `Bearer ${token()}`} : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       let data = null;
@@ -1023,7 +969,9 @@ const MRP = (() => {
     }
   }
 
-  document.addEventListener('DOMContentLoaded', initHeader);
+  const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', async () => {
+    await loadUser(); initHeader(); resolve();
+  }, {once:true}));
   document.addEventListener('DOMContentLoaded', refreshServers);
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-retry]')) retryServers();
@@ -1032,7 +980,7 @@ const MRP = (() => {
   return {
     KEYS, SERVERS, METHODS, RATE,
     read, write, remove, esc, fmt, usd, pad, formatDate, parseDate, addDays, nextParam, safeNext,
-    getUsers, findUser, saveUser, currentUser, startSession, logout, flash, balanceOf, creditBalance,
+    currentUser, startSession, logout, flash, balanceOf, updateUser, gameAction, ready, authError: () => authError,
     validate, setError, clearErrors, toast, openDialog, needAuth, requireUser,
     launchGame, openLauncher, showSuccess, openTopup, openPremium, bonusFor, refreshHeader,
     checkMarkup, optionList, progressMarkup,

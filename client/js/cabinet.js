@@ -85,14 +85,14 @@ const RANKS = [
 const FAMILY_TABS = ['Обзор', 'Участники', 'Ранги', 'Действия', 'Финансы'];
 
 /* ===================== Состояние ===================== */
-const user = MRP.currentUser();
+let user;
 const state = {
   charIndex: 0,
   tab: 'main',
   invFilter: 'Всё',
   familyTab: 'Обзор',
   family: { balance: 8629253, income: 412300, spent: 187500 },
-  claimed: MRP.read(localStorage, 'mrp_awards', null) || AWARDS.filter((a) => a.state === 'claimed').map((a) => a.id),
+  claimed: AWARDS.filter((a) => a.state === 'claimed').map((a) => a.id),
   inventory: { inv: { ...INVENTORY }, bag: { ...BACKPACK } },
   until: PROPERTIES.map((p) => p.until),
 };
@@ -101,13 +101,25 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const char = () => CHARS[state.charIndex];
 
+function applyGame() {
+  const g=user.game;
+  CHARS.forEach((c,i)=>{c.cash=g.cash[i];});
+  state.family.balance=g.familyBalance;
+  state.claimed=[...g.claimed]; state.until=[...g.until]; state.inventory=structuredClone(g.inventory);
+}
+async function game(data) { await MRP.gameAction(data); applyGame(); }
+document.addEventListener('mrp:balance',()=>{if(user)bindChar();});
+
 /* ===================== Старт ===================== */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await MRP.ready; user = MRP.currentUser();
+  if (!user && MRP.authError()) { MRP.openDialog({title:'Нет связи с аккаунтом',body:'<p>Не удалось загрузить личный кабинет из базы данных.</p>',actions:[{label:'Повторить',onClick:()=>location.reload()}]}); return; }
   if (!user) {
     location.replace('login.html?next=cabinet.html');
     return;
   }
 
+  applyGame();
   initServerSelect();
   renderChars();
   bindChar();
@@ -152,12 +164,8 @@ function initServerSelect() {
       delete box.dataset.ids;
       return;
     }
-    const actual = MRP.resolveServer(user.server);
-    if (actual !== user.server) {
-      user.server = actual; // выбранный сервер удалён — берём первый из списка
-      MRP.saveUser(user);
-      MRP.refreshHeader();
-    }
+    // При удалении выбранного сервера пользователь выбирает новый вручную.
+    // Не записываем данные в БД автоматически при каждом опросе списка.
     const rebuilt = MRP.syncServers(box, list, (s) => MRP.serverPickMarkup(s, { selected: s.name === user.server }));
     markSelected();
     if (rebuilt) {
@@ -166,14 +174,10 @@ function initServerSelect() {
     }
   };
 
-  box.addEventListener('click', (event) => {
+  box.addEventListener('click', async (event) => {
     const card = event.target.closest('.server--pick');
     if (!card || card.dataset.server === user.server) return;
-    user.server = card.dataset.server;
-    MRP.saveUser(user);
-    MRP.refreshHeader();
-    markSelected();
-    MRP.toast(`Выбран сервер ${user.server}`);
+    try { await MRP.updateUser({server:card.dataset.server}); markSelected(); MRP.toast(`Выбран сервер ${user.server}`); } catch(error){MRP.toast(error.message,'error');}
   });
 
   MRP.watchServers(render, MRP.serverStateHandler(box));
@@ -312,9 +316,8 @@ function initInventoryFilters() {
         {
           label: 'Использовать',
           variant: 'primary',
-          onClick: () => {
-            if (qty <= 1) delete store[index];
-            else store[index] = [key, qty - 1];
+          onClick: async () => {
+            await game({action:'use',bag:slot.dataset.bag,index:Number(index)});
             renderInventory();
             MRP.toast(`Использовано: ${item.name}`, 'success');
           },
@@ -406,9 +409,9 @@ function manageProperty(i) {
     </ul>`,
     actions: [{ label: 'Закрыть', variant: 'primary' }],
   });
-  dialog.el.addEventListener('click', (event) => {
+  dialog.el.addEventListener('click', async (event) => {
     const btn = event.target.closest('[data-act]');
-    if (btn) MRP.toast(`${btn.dataset.act}: заявка отправлена`, 'success');
+    if (btn) try { await MRP.withLoading(btn,()=>game({action:'property',property:i,request:btn.dataset.act})); MRP.toast(`${btn.dataset.act}: заявка сохранена (демо)`, 'success'); } catch(error){MRP.toast(error.message,'error');}
   });
 }
 
@@ -429,14 +432,13 @@ function extendProperty(i) {
       <button class="btn btn--primary btn--block" type="submit">Продлить</button>
     </form>`,
   });
-  $('#extend-form', dialog.el).addEventListener('submit', (event) => {
+  $('#extend-form', dialog.el).addEventListener('submit', async (event) => {
     event.preventDefault();
     const select = $('#x-days', dialog.el);
     const days = Number(select.value);
     const cost = perDay * days;
     if (!MRP.setError(select, char().cash >= cost ? '' : 'Недостаточно наличных средств')) return;
-    char().cash -= cost;
-    state.until[i] = MRP.addDays(state.until[i], days);
+    try { await MRP.withLoading(event.target.querySelector('[type=submit]'),()=>game({action:'extend',property:i,days,charIndex:state.charIndex})); } catch(error){MRP.toast(error.message,'error');return;}
     $(`[data-prop="${i}"] [data-until]`).textContent = state.until[i];
     renderChars();
     bindChar();
@@ -509,12 +511,11 @@ function renderAwards() {
   });
   $('#awards-meta').textContent = `Получено ${state.claimed.length} из ${AWARDS.length}`;
 
-  box.onclick = (event) => {
+  box.onclick = async (event) => {
     const btn = event.target.closest('[data-claim]');
     if (!btn) return;
     const award = AWARDS.find((a) => a.id === btn.dataset.claim);
-    state.claimed.push(award.id);
-    MRP.write(localStorage, 'mrp_awards', state.claimed);
+    try { await MRP.withLoading(btn,()=>game({action:'claim',award:award.id})); } catch(error){MRP.toast(error.message,'error');return;}
     renderAwards();
     MRP.toast(`Награда «${award.title}» получена`, 'success');
   };
@@ -579,14 +580,13 @@ function promptDialog({ title, label, placeholder, validator, submit, onSubmit, 
   });
   const input = $('#prompt-input', dialog.el);
   input.addEventListener('input', () => input.classList.contains('is-invalid') && MRP.setError(input, validator(input.value)));
-  $('#prompt-form', dialog.el).addEventListener('submit', (event) => {
+  $('#prompt-form', dialog.el).addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!MRP.setError(input, validator(input.value))) {
       input.focus();
       return;
     }
-    onSubmit(input.value.trim());
-    dialog.close();
+    try { await MRP.withLoading(event.target.querySelector('[type=submit]'),()=>onSubmit(input.value.trim())); dialog.close(); } catch(error){MRP.toast(error.message,'error');}
   });
 }
 
@@ -598,7 +598,7 @@ function familyAction(action) {
       placeholder: 'Nickname #000000',
       submit: 'Отправить приглашение',
       validator: MRP.validate.recipient,
-      onSubmit: (v) => MRP.toast(`Приглашение отправлено: ${v}`, 'success'),
+      onSubmit: async (v) => { await game({action:'invite',recipient:v}); MRP.toast(`Заявка на приглашение сохранена: ${v} (демо)`, 'success'); },
     });
   } else if (action === 'deposit') {
     promptDialog({
@@ -613,10 +613,9 @@ function familyAction(action) {
         if (!Number.isInteger(n) || n <= 0) return 'Введите целое число';
         return n > char().cash ? 'Недостаточно наличных средств' : '';
       },
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const n = Number(v.replace(/\s/g, ''));
-        char().cash -= n;
-        state.family.balance += n;
+        await game({action:'deposit',amount:n,charIndex:state.charIndex});
         renderChars();
         bindChar();
         renderFamily();
@@ -628,7 +627,7 @@ function familyAction(action) {
       title: 'Покинуть семью?',
       body: '<p class="modal__text">Вы потеряете ранг и доступ к хранилищу семьи. Вернуться можно только по новому приглашению.</p>',
       actions: [
-        { label: 'Покинуть', variant: 'primary', onClick: () => MRP.toast('Заявка на выход отправлена лидеру семьи') },
+        { label: 'Покинуть', variant: 'primary', onClick: async () => {await game({action:'leave'}); MRP.toast('Заявка на выход сохранена (демо)');} },
         { label: 'Отмена', variant: 'outline' },
       ],
     });
@@ -679,34 +678,9 @@ function openSettings() {
   });
 
   const root = dialog.el;
-  const paint2fa = () => {
-    const pill = $('#twofa-pill', root);
-    pill.textContent = user.twofa ? 'Включена' : 'Выключена';
-    pill.className = `pill ${user.twofa ? 'pill--green' : 'pill--grey'}`;
-    $('#twofa-btn', root).textContent = user.twofa ? 'Отключить' : 'Включить';
-  };
-  paint2fa();
-
-  $('#twofa-btn', root).addEventListener('click', () => {
-    const enable = !user.twofa;
-    MRP.openDialog({
-      title: enable ? 'Включить двухфакторную защиту?' : 'Отключить двухфакторную защиту?',
-      body: `<p class="modal__text">${enable ? 'При входе потребуется код из приложения Google Authenticator.' : 'Аккаунт станет менее защищённым: вход будет только по паролю.'}</p>`,
-      actions: [
-        {
-          label: enable ? 'Включить' : 'Отключить',
-          variant: 'primary',
-          onClick: () => {
-            user.twofa = enable;
-            MRP.saveUser(user);
-            paint2fa();
-            MRP.toast(enable ? 'Двухфакторная защита включена' : 'Двухфакторная защита отключена', 'success');
-          },
-        },
-        { label: 'Отмена', variant: 'outline' },
-      ],
-    });
-  });
+  $('#twofa-pill',root).textContent = 'Не настроена';
+  $('#twofa-btn',root).textContent = 'Недоступно';
+  $('#twofa-btn',root).disabled = true;
 
   $('#cookies-btn', root).addEventListener('click', openCookies);
 
@@ -716,7 +690,7 @@ function openSettings() {
   });
 }
 
-function toggleEdit(root, btn) {
+async function toggleEdit(root, btn) {
   const field = SETTING_FIELDS.find((f) => f.key === btn.dataset.edit);
   const input = $(`#set-${field.key}`, root);
   const editing = !input.readOnly;
@@ -734,34 +708,29 @@ function toggleEdit(root, btn) {
 
   const value = input.value.trim();
   let message = field.rule(field.key === 'password' ? input.value : value);
-  if (!message && field.key === 'email' && value.toLowerCase() !== user.email && MRP.findUser(value)) message = 'Этот email уже используется';
   if (!MRP.setError(input, message)) {
     input.focus();
     return;
   }
 
-  if (field.key === 'email') {
-    const oldEmail = user.email;
-    user.email = value.toLowerCase();
-    const users = MRP.getUsers().map((u) => (u.email === oldEmail ? user : u));
-    MRP.write(localStorage, MRP.KEYS.users, users);
-    const remembered = MRP.read(localStorage, MRP.KEYS.session, null) === oldEmail;
-    MRP.startSession(user.email, remembered);
-  } else {
-    user[field.key] = field.key === 'password' ? input.value : value;
-    MRP.saveUser(user);
+  const patch = {[field.key]: field.key==='password' ? input.value : value};
+  if (['email','password'].includes(field.key)) {
+    MRP.openDialog({title:'Подтвердите текущий пароль',body:'<div class="field"><label class="field__label" for="confirm-password">Текущий пароль</label><input class="field__input" id="confirm-password" type="password" autocomplete="current-password"></div>',actions:[{label:'Подтвердить',variant:'primary',onClick:async (dialog)=>{patch.currentPassword=$('#confirm-password',dialog.el).value; await MRP.updateUser(patch); finish();}},{label:'Отмена'}]});
+    return;
   }
-
+  try {await MRP.withLoading(btn,()=>MRP.updateUser(patch));finish();}catch(error){MRP.setError(input,error.message);}
+  function finish(){
   input.readOnly = true;
   input.type = 'text';
   input.value = field.mask(user);
   input.classList.add('field__input--readonly');
   btn.textContent = 'Изменить';
   MRP.toast(`${field.label}: изменения сохранены`, 'success');
+  }
 }
 
 function openCookies() {
-  const saved = MRP.read(localStorage, MRP.KEYS.cookies, { analytics: true, marketing: false });
+  const saved = user.cookies;
   const row = (id, title, note, checked, disabled = false) => `
     <div class="switch-row">
       <div>${title}<small>${note}</small></div>
@@ -776,11 +745,11 @@ function openCookies() {
       {
         label: 'Сохранить',
         variant: 'primary',
-        onClick: (api) => {
-          MRP.write(localStorage, MRP.KEYS.cookies, {
+        onClick: async (api) => {
+          await MRP.updateUser({cookies:{
             analytics: $('#ck-analytics', api.el).checked,
             marketing: $('#ck-marketing', api.el).checked,
-          });
+          }});
           MRP.toast('Настройки куков сохранены', 'success');
         },
       },

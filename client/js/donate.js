@@ -17,7 +17,8 @@ const PREMIUM = [
 
 const view = { server: '', method: 'СБП', premium: PREMIUM[0] };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await MRP.ready;
   const user = MRP.currentUser();
   if (user) view.server = user.server;
 
@@ -68,17 +69,11 @@ function renderServers() {
     markSelected();
   };
 
-  box.addEventListener('click', (event) => {
+  box.addEventListener('click', async (event) => {
     const card = event.target.closest('.server--pick');
     if (!card) return;
-    view.server = card.dataset.server;
-    markSelected();
-    const user = MRP.currentUser();
-    if (user) {
-      user.server = view.server;
-      MRP.saveUser(user);
-      MRP.refreshHeader();
-    }
+    const server = card.dataset.server;
+    try { if(MRP.currentUser()) await MRP.updateUser({server}); view.server=server; markSelected(); } catch(error){ MRP.toast(error.message,'error'); }
   });
 
   MRP.watchServers(render, MRP.serverStateHandler(box));

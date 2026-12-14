@@ -1,7 +1,8 @@
 'use strict';
 
 /* Главная страница: серверы, подписка, окно обновления */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await MRP.ready;
   initProgress();
   initConnect();
   initUpdate();
@@ -49,10 +50,8 @@ function initConnect() {
         {
           label: 'Запустить игру',
           variant: 'primary',
-          onClick: () => {
-            user.server = server;
-            MRP.saveUser(user);
-            MRP.refreshHeader();
+          onClick: async () => {
+            await MRP.updateUser({server});
             setTimeout(() => MRP.launchGame(server, user.name), 0);
           },
         },

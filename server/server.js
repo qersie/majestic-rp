@@ -24,6 +24,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { openDatabase } = require('./db');
+const { accounts } = require('./accounts');
 
 const ROOT = __dirname; // папка server/
 const CLIENT = path.join(ROOT, '..', 'client'); // статические файлы сайта (на хостинге клиента этой папки может не быть)
@@ -196,7 +197,7 @@ function applyCors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', CORS_ORIGINS.includes('*') ? '*' : origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-API-Key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-API-Key, Authorization');
   res.setHeader('Access-Control-Max-Age', '600');
   return true;
 }
@@ -204,7 +205,7 @@ function applyCors(req, res) {
 /* ===================== Доступ на запись ===================== */
 // Если в .env задан ADMIN_API_KEY, изменять серверы можно только с заголовком X-API-Key
 function requireApiKey(req) {
-  if (!ADMIN_API_KEY) return;
+  if (!ADMIN_API_KEY) throw httpError(403, 'Задайте ADMIN_API_KEY на сервере');
   const given = Buffer.from(String(req.headers['x-api-key'] || ''));
   const expected = Buffer.from(ADMIN_API_KEY);
   const ok = given.length === expected.length && crypto.timingSafeEqual(given, expected);
@@ -296,7 +297,10 @@ async function handleServers(req, res, idPart) {
   return methodNotAllowed(res, 'GET, PATCH, DELETE, OPTIONS');
 }
 
+const handleAccounts = accounts(db, {readJsonBody, sendJson, httpError, validateEmail, requireApiKey});
+
 async function handleApi(req, res, pathname) {
+  if (await handleAccounts(req, res, pathname)) return;
   const method = req.method;
 
   if (pathname === '/api/health') {
@@ -327,6 +331,7 @@ async function handleApi(req, res, pathname) {
     }
 
     const body = await readJsonBody(req);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw httpError(400, 'Ожидается JSON-объект');
     const error = validateEmail(body.email);
     if (error) return sendJson(res, 400, { error });
 
